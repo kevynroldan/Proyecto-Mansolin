@@ -6,6 +6,7 @@ const rateLimit = require("express-rate-limit");
 const { probarConexion } = require("./src/config/db");
 const cookieParser = require("cookie-parser");
 const rutasAuth = require("./src/routes/auth.routes");
+const rutasEmpleado = require("./src/routes/empleado.routes");
 
 const variablesRequeridas = [
   "PORT",
@@ -29,6 +30,7 @@ app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
 app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
 app.use("/api/auth", rutasAuth);
+app.use("/api/empleados", rutasEmpleado);
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
