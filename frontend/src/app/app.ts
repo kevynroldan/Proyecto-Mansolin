@@ -1,7 +1,6 @@
 import { Component, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AuthService } from './auth.service';
-import { Usuario } from './usuario';
+import { AuthService, UsuarioSesion } from './auth.service';
 
 @Component({
   selector: 'app-root',
@@ -11,7 +10,7 @@ import { Usuario } from './usuario';
   styleUrls: ['./app.css'],
 })
 export class App implements AfterViewInit {
-  title = 'mi-proyecto';
+  title = 'ManSys';
 
   // Angular entrega el servicio de usuarios automáticamente (inyección de dependencias)
   constructor(private auth: AuthService) {}
@@ -22,7 +21,7 @@ export class App implements AfterViewInit {
 
   inicializarManSys() {
     const auth = this.auth;
-    let usuarioActual: Usuario | null = null;
+    let usuarioActual: UsuarioSesion | null = null;
 
     // Elementos del encabezado
     const logoEncabezado = document.getElementById('logo-encabezado') as HTMLImageElement;
@@ -299,95 +298,53 @@ export class App implements AfterViewInit {
       [pantallaBuscarCuentaCobro, opcionBuscarCuentaCobroMenu],
     ]);
 
-    const usuarioDemostracion = {
-      nombre: 'Usuario ejemplo',
-      correo: 'ejemplo@gmail.com',
-      ultimoInicio: '01/11/2026 - 16:44:14',
-    };
+    interface OrdenResumen {
+      numero: string;
+      fecha: string;
+      clienteId: string;
+      cliente: string;
+      telefono: string;
+      documento: string;
+      herramientas: string[];
+    }
+
+    interface DocumentoResumen {
+      numero: string;
+      numeroOrden: string;
+      fecha: string;
+      cliente: string;
+      telefono: string;
+      nit: string;
+      items: number;
+    }
 
     let sesionActiva = false;
     let fechaInicioSesion: Date | null = null;
     let intervaloReloj: any = null;
 
-    const ordenesDemostracion = [
-      {
-        numero: '24',
-        fecha: '2026-08-31',
-        clienteId: 'cliente-1',
-        cliente: 'Luis Ángel López',
-        telefono: '3113082950',
-        documento: '25652256',
-        herramientas: ['Taladro Bosch', 'Pulidora Makita', 'Soldador inverter'],
-      },
-      {
-        numero: '25',
-        fecha: '2026-09-02',
-        clienteId: 'cliente-1',
-        cliente: 'Luis Ángel López',
-        telefono: '3113082950',
-        documento: '25652256',
-        herramientas: ['Compresor Stanley'],
-      },
-      {
-        numero: '26',
-        fecha: '2026-09-03',
-        clienteId: 'cliente-2',
-        cliente: 'María José Pérez',
-        telefono: '3004567890',
-        documento: '1032456789',
-        herramientas: ['Taladro DeWalt', 'Sierra circular Bosch'],
-      },
-    ];
-
-    let resultadosBusquedaOrden = [...ordenesDemostracion];
+    const ordenesCargadas: OrdenResumen[] = [];
+    let resultadosBusquedaOrden = [...ordenesCargadas];
     const coincidenciasBusquedaOrden = new Set<string>();
     let busquedaOrdenRealizada = false;
     let secuenciaItemDocumento = 0;
 
-    const facturasDemostracion = ordenesDemostracion.map((orden, indice) => ({
-      numero: String(454 + indice),
-      numeroOrden: orden.numero,
-      fecha: orden.fecha,
-      cliente: orden.cliente,
-      telefono: orden.telefono,
-      nit: orden.documento,
-      items: orden.herramientas.length,
-    }));
-
-    let resultadosBusquedaFactura = [...facturasDemostracion];
+    const facturasCargadas: DocumentoResumen[] = [];
+    let resultadosBusquedaFactura = [...facturasCargadas];
     const coincidenciasBusquedaFactura = new Set<string>();
     let ultimoNumeroFacturaValido = '';
     const mensajeNumeroFacturaInvalido =
       'El número de factura solo admite números del 0 al 9, sin espacios ni signos.';
 
-    const cotizacionesDemostracion = ordenesDemostracion.map((orden, indice) => ({
-      numero: String(101 + indice),
-      numeroOrden: orden.numero,
-      fecha: orden.fecha,
-      cliente: orden.cliente,
-      telefono: orden.telefono,
-      nit: orden.documento,
-      items: orden.herramientas.length,
-    }));
-
-    let resultadosBusquedaCotizacion = [...cotizacionesDemostracion];
+    const cotizacionesCargadas: DocumentoResumen[] = [];
+    let resultadosBusquedaCotizacion = [...cotizacionesCargadas];
     const coincidenciasBusquedaCotizacion = new Set<string>();
     let ultimoNumeroCotizacionValido = '';
     const mensajeNumeroCotizacionInvalido =
       'El número de cotización solo admite números del 0 al 9, sin espacios ni signos.';
 
-    // Cuentas de cobro ficticias para probar la búsqueda.
-    // No representan documentos guardados ni consecutivos reales.
+    // Cuentas de cobro cargadas.
 
-    const cuentasCobroDemostracion = ordenesDemostracion.map((orden, indice) => ({
-      numero: String(201 + indice),
-      numeroOrden: orden.numero,
-      fecha: orden.fecha,
-      cliente: orden.cliente,
-      telefono: orden.telefono,
-      nit: orden.documento,
-      items: orden.herramientas.length,
-    }));
+    const cuentasCobroCargadas: DocumentoResumen[] = [];
 
     // Funciones de navegación
     function cambiarPantallaAcceso(
@@ -547,14 +504,14 @@ export class App implements AfterViewInit {
       mensajeBusquedaOrden.textContent = '';
 
       if (criterio === '') {
-        resultadosBusquedaOrden = [...ordenesDemostracion];
+        resultadosBusquedaOrden = [...ordenesCargadas];
         busquedaOrdenRealizada = false;
         mostrarResultadosBusquedaOrden();
-        mensajeBusquedaOrden.textContent = `Se muestran las ${ordenesDemostracion.length} órdenes.`;
+        mensajeBusquedaOrden.textContent = `Se muestran las ${ordenesCargadas.length} órdenes.`;
         return;
       }
 
-      const ordenExacta = ordenesDemostracion.find((orden) => orden.numero === criterio);
+      const ordenExacta = ordenesCargadas.find((orden) => orden.numero === criterio);
       let encontradas;
 
       if (ordenExacta) {
@@ -562,7 +519,7 @@ export class App implements AfterViewInit {
       } else {
         const nombre = normalizarNombreBusqueda(criterio);
         const documento = normalizarDocumentoBusqueda(criterio);
-        encontradas = ordenesDemostracion.filter((orden) => {
+        encontradas = ordenesCargadas.filter((orden) => {
           const coincideNombre = normalizarNombreBusqueda(orden.cliente) === nombre;
           const coincideDocumento = normalizarDocumentoBusqueda(orden.documento) === documento;
           return coincideNombre || coincideDocumento;
@@ -598,7 +555,7 @@ export class App implements AfterViewInit {
     }
 
     function restablecerBusquedaOrden() {
-      resultadosBusquedaOrden = [...ordenesDemostracion];
+      resultadosBusquedaOrden = [...ordenesCargadas];
       coincidenciasBusquedaOrden.clear();
       busquedaOrdenRealizada = false;
       mensajeBusquedaOrden.textContent = '';
@@ -871,13 +828,13 @@ export class App implements AfterViewInit {
       mensajeBusquedaFactura.textContent = '';
 
       if (numero === '') {
-        resultadosBusquedaFactura = [...facturasDemostracion];
+        resultadosBusquedaFactura = [...facturasCargadas];
         mostrarResultadosBusquedaFactura();
         mensajeBusquedaFactura.textContent = 'Ingrese el número de factura a consultar.';
         return;
       }
 
-      const factura = facturasDemostracion.find((registro) => registro.numero === numero);
+      const factura = facturasCargadas.find((registro) => registro.numero === numero);
       if (!factura) {
         mensajeBusquedaFactura.textContent = 'No existe una factura con ese número.';
         return;
@@ -891,7 +848,7 @@ export class App implements AfterViewInit {
 
     function restablecerBusquedaFactura() {
       ultimoNumeroFacturaValido = '';
-      resultadosBusquedaFactura = [...facturasDemostracion];
+      resultadosBusquedaFactura = [...facturasCargadas];
       coincidenciasBusquedaFactura.clear();
       mensajeBusquedaFactura.textContent = '';
       botonLimpiarBusquedaFactura.hidden = true;
@@ -1006,13 +963,13 @@ export class App implements AfterViewInit {
       mensajeBusquedaCotizacion.textContent = '';
 
       if (numero === '') {
-        resultadosBusquedaCotizacion = [...cotizacionesDemostracion];
+        resultadosBusquedaCotizacion = [...cotizacionesCargadas];
         mostrarResultadosBusquedaCotizacion();
         mensajeBusquedaCotizacion.textContent = 'Ingrese el número de cotización a consultar.';
         return;
       }
 
-      const cotizacion = cotizacionesDemostracion.find((registro) => registro.numero === numero);
+      const cotizacion = cotizacionesCargadas.find((registro) => registro.numero === numero);
       if (!cotizacion) {
         mensajeBusquedaCotizacion.textContent = 'No existe una cotización con ese número.';
         return;
@@ -1027,7 +984,7 @@ export class App implements AfterViewInit {
     function restablecerBusquedaCotizacion() {
       criterioBuscarCotizacion.value = '';
       ultimoNumeroCotizacionValido = '';
-      resultadosBusquedaCotizacion = [...cotizacionesDemostracion];
+      resultadosBusquedaCotizacion = [...cotizacionesCargadas];
       coincidenciasBusquedaCotizacion.clear();
       mensajeBusquedaCotizacion.textContent = '';
       mostrarErrorFormulario(criterioBuscarCotizacion, '');
@@ -1290,22 +1247,18 @@ export class App implements AfterViewInit {
     function prepararDatosMenu() {
       nombreUsuarioMenu.textContent = usuarioActual
         ? `${usuarioActual.nombres} ${usuarioActual.apellidos}`
-        : usuarioDemostracion.nombre;
-      correoUsuarioMenu.textContent = usuarioActual
-        ? usuarioActual.correo
-        : usuarioDemostracion.correo;
+        : '';
+      correoUsuarioMenu.textContent = usuarioActual ? usuarioActual.correo : '';
       fechaEntradaMenu.textContent = fechaInicioSesion!.toLocaleDateString('es-CO', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
       });
       fechaEntradaMenu.dateTime = fechaInicioSesion!.toISOString();
-      ultimoInicioMenu.textContent = usuarioDemostracion.ultimoInicio;
+      ultimoInicioMenu.textContent = '—';
 
       const perfilSeleccionado = tipoUsuario.options[tipoUsuario.selectedIndex];
-      rolUsuarioMenu.textContent = perfilSeleccionado
-        ? perfilSeleccionado.textContent
-        : 'Administrativo';
+      rolUsuarioMenu.textContent = perfilSeleccionado ? perfilSeleccionado.textContent : '';
       actualizarHoraMenu();
     }
 
@@ -1350,6 +1303,7 @@ export class App implements AfterViewInit {
 
     function cerrarSesion() {
       if (!sesionActiva) return;
+      void auth.cerrarSesion();
       sesionActiva = false;
       usuarioActual = null;
       fechaInicioSesion = null;
@@ -1658,25 +1612,26 @@ export class App implements AfterViewInit {
     prepararValidacionFormulario(formularioInicio, camposAcceso);
     prepararValidacionFormulario(formularioRegistro, camposRegistro);
 
-    formularioInicio.addEventListener('submit', (evento) => {
+    formularioInicio.addEventListener('submit', async (evento) => {
       evento.preventDefault();
       const primerCampoInvalido = validarFormulario(camposAcceso);
+
       if (primerCampoInvalido === null) {
-        // El formulario está bien escrito: ahora se verifica contra los usuarios registrados
-        const encontrado = auth.iniciarSesion(
+        const resultado = await auth.iniciarSesion(
           campoUsuario.value.trim(),
           campoContrasena.value,
           tipoUsuario.value,
         );
-        if (encontrado) {
-          usuarioActual = encontrado;
+        if (resultado.ok && resultado.usuario) {
+          usuarioActual = resultado.usuario;
           mostrarPanelPrincipal();
           return;
         }
-        mostrarErrorFormulario(campoContrasena, 'Cédula, contraseña o perfil incorrectos.');
+        mostrarErrorFormulario(campoContrasena, resultado.mensaje);
         campoContrasena.focus();
         return;
       }
+
       if (primerCampoInvalido === tipoUsuario) {
         selectorTipoUsuario.hidden = false;
         botonTipoUsuario.setAttribute('aria-expanded', 'true');
@@ -1744,7 +1699,7 @@ export class App implements AfterViewInit {
       plantilla: plantillaResultadoFactura,
       columnaNumeroPlantilla: 'numero-factura',
       accionAbrir: 'abrir-cuenta-cobro',
-      registros: cuentasCobroDemostracion,
+      registros: cuentasCobroCargadas,
     });
 
     botonCancelarBusquedaCuentaCobro.disabled = false;
