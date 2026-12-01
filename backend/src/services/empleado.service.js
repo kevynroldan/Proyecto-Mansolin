@@ -11,7 +11,6 @@ function error(estado, mensaje) {
 function limpiar(d = {}) {
   const t = (v) => (typeof v === "string" ? v.trim() : "");
   return {
-    usuario: t(d.usuario),
     documento: t(d.documento),
     nombres: t(d.nombres),
     apellidos: t(d.apellidos),
@@ -22,8 +21,6 @@ function limpiar(d = {}) {
 }
 
 function validar(d) {
-  if (!/^[A-Za-z0-9._-]{3,50}$/.test(d.usuario))
-    throw error(400, "Usuario inválido (3 a 50 caracteres, sin espacios).");
   if (!/^\d{5,20}$/.test(d.documento))
     throw error(400, "La cédula debe tener entre 5 y 20 números.");
   if (d.nombres.length < 2 || d.nombres.length > 100)
@@ -32,15 +29,14 @@ function validar(d) {
     throw error(400, "Apellidos inválidos.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo) || d.correo.length > 150)
     throw error(400, "Correo inválido.");
-  if (d.celular && !/^\d{7,20}$/.test(d.celular))
+  if (d.celular && !/^\+?\d{7,20}$/.test(d.celular))
     throw error(400, "Celular inválido.");
   if (!ROLES.includes(d.rol)) throw error(400, "Perfil inválido.");
 }
 
 async function comprobarDuplicado(d, excluirId = 0) {
   const dup = await repo.buscarDuplicado(d, excluirId);
-  if (dup)
-    throw error(409, "Ya existe un empleado con ese usuario, cédula o correo.");
+  if (dup) throw error(409, "Ya existe un empleado con esa cédula o correo.");
 }
 
 async function obtenerExistente(id) {
@@ -57,7 +53,7 @@ async function crear(datos) {
   const d = limpiar(datos);
   validar(d);
   await comprobarDuplicado(d);
-  const id = await repo.crear(d);
+  const id = await repo.crear({ ...d, usuario: `pendiente-${d.documento}` });
   return repo.obtenerPorId(id);
 }
 

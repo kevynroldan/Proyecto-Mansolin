@@ -69,12 +69,20 @@ async function bloquearRegistro(idUsuario) {
   );
 }
 
-async function activarCuenta(idUsuario, hash, celular) {
+async function usuarioEnUso(usuario, idExcluir) {
+  const [f] = await pool.query(
+    "SELECT 1 FROM usuario WHERE usuario = ? AND idusuario <> ? LIMIT 1",
+    [usuario, idExcluir],
+  );
+  return f.length > 0;
+}
+
+async function activarCuenta(idUsuario, usuario, hash, celular) {
   const [r] = await pool.query(
     `UPDATE usuario
-     SET contrasena_hash = ?, celular = COALESCE(?, celular), estado = 'activo'
+     SET usuario = ?, contrasena_hash = ?, celular = ?, estado = 'activo'
      WHERE idusuario = ? AND estado = 'pendiente' AND registro_bloqueado = 0`,
-    [hash, celular, idUsuario],
+    [usuario, hash, celular, idUsuario],
   );
   return r.affectedRows === 1;
 }
@@ -88,5 +96,6 @@ module.exports = {
   sumarIntento,
   marcarUsado,
   bloquearRegistro,
+  usuarioEnUso,
   activarCuenta,
 };

@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { Usuario } from './usuario';
 
 export interface UsuarioSesion {
   nombres: string;
@@ -11,19 +10,31 @@ export interface UsuarioSesion {
   ultimoInicio: string | null;
 }
 
-export interface ResultadoRegistro {
-  ok: boolean;
-  mensaje: string;
-  campo?: string;
-}
-
 export interface ResultadoLogin {
   ok: boolean;
   mensaje: string;
   usuario?: UsuarioSesion;
 }
 
+export interface DatosRegistro {
+  documento: string;
+  nombreCompleto: string;
+  correo: string;
+  celular: string | null;
+}
+
+export interface ResultadoRegistro {
+  ok: boolean;
+  mensaje: string;
+  estado?: number;
+  campo?: string;
+  correo?: string;
+  token?: string;
+  datos?: DatosRegistro;
+}
+
 const API = 'http://localhost:3000/api/auth';
+const API_REGISTRO = 'http://localhost:3000/api/registro';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -59,12 +70,43 @@ export class AuthService {
     }
   }
 
-  // Temporal: el registro real (con código por correo) se conecta en el siguiente paso.
-  registrar(_nuevo: Usuario): ResultadoRegistro {
-    return {
-      ok: false,
-      mensaje: 'El registro de cuentas aún no está disponible.',
-      campo: 'correo-registro',
-    };
+  private async peticionRegistro(ruta: string, cuerpo: object): Promise<ResultadoRegistro> {
+    try {
+      const r: any = await firstValueFrom(this.http.post(`${API_REGISTRO}/${ruta}`, cuerpo));
+      return {
+        ok: true,
+        mensaje: r.mensaje ?? '',
+        correo: r.correo,
+        token: r.token,
+        datos: r.datos,
+      };
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status !== 0) {
+        return {
+          ok: false,
+          mensaje: error.error?.mensaje ?? 'No fue posible completar la solicitud.',
+          estado: error.status,
+          campo: error.error?.campo,
+        };
+      }
+      return { ok: false, mensaje: 'No se pudo conectar con el servidor.' };
+    }
+  }
+
+  solicitarCodigoRegistro(documento: string): Promise<ResultadoRegistro> {
+    return this.peticionRegistro('solicitar-codigo', { documento });
+  }
+
+  verificarCodigoRegistro(documento: string, codigo: string): Promise<ResultadoRegistro> {
+    return this.peticionRegistro('verificar-codigo', { documento, codigo });
+  }
+
+  completarRegistro(datos: {
+    token: string;
+    usuario: string;
+    celular: string;
+    contrasena: string;
+  }): Promise<ResultadoRegistro> {
+    return this.peticionRegistro('completar', datos);
   }
 }

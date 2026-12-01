@@ -372,120 +372,10 @@
       </form>
     </div>
 
+    <!-- Pantalla de registro -->
+
     <div id="pantalla-registro" class="pantalla" hidden>
       <form id="formulario-registro" class="formulario-validable" novalidate>
-        <div class="campo-perfil">
-          <label for="perfil-registro">
-            Perfil<span class="asterisco-obligatorio" aria-hidden="true">*</span>
-          </label>
-
-          <div class="entrada-validable">
-            <select
-              id="perfil-registro"
-              name="perfil-registro"
-              aria-describedby="error-perfil-registro ayuda-perfil-registro"
-              required
-            >
-              <option value="" disabled selected>Selecciona tu perfil</option>
-              <option value="administrador">Administrador</option>
-              <option value="recepcionista">Recepcionista</option>
-              <option value="tecnico">Técnico</option>
-            </select>
-
-            <button
-              class="boton-ayuda-acceso"
-              type="button"
-              data-ayuda-campo="perfil-registro"
-              aria-label="Mostrar ayuda del perfil"
-              aria-controls="ayuda-perfil-registro"
-              aria-expanded="false"
-              hidden
-            >
-              !
-            </button>
-          </div>
-
-          <p class="error-acceso" id="error-perfil-registro" aria-live="polite" hidden></p>
-
-          <p class="ayuda-acceso" id="ayuda-perfil-registro" hidden>
-            Selecciona el cargo asignado a tu cuenta: Administrador, Recepcionista o Técnico.
-          </p>
-        </div>
-
-        <div class="campo-formulario">
-          <label for="nombres-registro">
-            Nombres<span class="asterisco-obligatorio" aria-hidden="true">*</span>
-          </label>
-
-          <div class="entrada-validable">
-            <input
-              type="text"
-              id="nombres-registro"
-              name="nombres"
-              placeholder="María José"
-              autocomplete="given-name"
-              aria-describedby="error-nombres-registro ayuda-nombres-registro"
-              required
-            />
-
-            <button
-              class="boton-ayuda-acceso"
-              type="button"
-              data-ayuda-campo="nombres-registro"
-              aria-label="Mostrar ayuda de nombres"
-              aria-controls="ayuda-nombres-registro"
-              aria-expanded="false"
-              hidden
-            >
-              !
-            </button>
-          </div>
-
-          <p class="error-acceso" id="error-nombres-registro" aria-live="polite" hidden></p>
-
-          <p class="ayuda-acceso" id="ayuda-nombres-registro" hidden>
-            Escribe únicamente letras y espacios. Se permiten tildes, ñ y diéresis. No uses números,
-            guiones, comas ni otros signos.
-          </p>
-        </div>
-
-        <div class="campo-formulario">
-          <label for="apellidos-registro">
-            Apellidos<span class="asterisco-obligatorio" aria-hidden="true">*</span>
-          </label>
-
-          <div class="entrada-validable">
-            <input
-              type="text"
-              id="apellidos-registro"
-              name="apellidos"
-              placeholder="Pérez Gómez"
-              autocomplete="family-name"
-              aria-describedby="error-apellidos-registro ayuda-apellidos-registro"
-              required
-            />
-
-            <button
-              class="boton-ayuda-acceso"
-              type="button"
-              data-ayuda-campo="apellidos-registro"
-              aria-label="Mostrar ayuda de apellidos"
-              aria-controls="ayuda-apellidos-registro"
-              aria-expanded="false"
-              hidden
-            >
-              !
-            </button>
-          </div>
-
-          <p class="error-acceso" id="error-apellidos-registro" aria-live="polite" hidden></p>
-
-          <p class="ayuda-acceso" id="ayuda-apellidos-registro" hidden>
-            Escribe únicamente letras y espacios. Se permiten tildes, ñ y diéresis. No uses números,
-            guiones, comas ni otros signos.
-          </p>
-        </div>
-
         <div class="campo-formulario">
           <label for="documento-registro">
             Cédula<span class="asterisco-obligatorio" aria-hidden="true">*</span>
@@ -519,7 +409,79 @@
           <p class="error-acceso" id="error-documento-registro" aria-live="polite" hidden></p>
 
           <p class="ayuda-acceso" id="ayuda-documento-registro" hidden>
-            Escribe tu cédula usando solo números, sin puntos, espacios, guiones ni letras.
+            Escribe tu cédula usando solo números, sin puntos, espacios, guiones ni letras. Debe
+            estar registrada por la empresa.
+          </p>
+
+          <button class="boton-principal" type="button" id="btn-verificar-cedula">
+            Verificar cédula
+          </button>
+        </div>
+
+        <div class="campo-formulario">
+          <label for="nombre-completo-registro">Nombre completo</label>
+          <div class="entrada-validable">
+            <input
+              type="text"
+              id="nombre-completo-registro"
+              name="nombre-completo"
+              placeholder="Se completa al verificar tu cédula"
+              autocomplete="off"
+              readonly
+            />
+          </div>
+        </div>
+
+        <div class="campo-formulario">
+          <label for="correo-registro">Correo electrónico</label>
+          <div class="entrada-validable">
+            <input
+              type="email"
+              id="correo-registro"
+              name="correo"
+              placeholder="Se completa al verificar tu cédula"
+              autocomplete="off"
+              readonly
+            />
+          </div>
+        </div>
+
+        <div class="campo-formulario">
+          <label for="usuario-registro">
+            Usuario<span class="asterisco-obligatorio" aria-hidden="true">*</span>
+          </label>
+
+          <div class="entrada-validable">
+            <input
+              type="text"
+              id="usuario-registro"
+              name="usuario"
+              placeholder="Elige tu usuario"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-describedby="error-usuario-registro ayuda-usuario-registro"
+              required
+            />
+
+            <button
+              class="boton-ayuda-acceso"
+              type="button"
+              data-ayuda-campo="usuario-registro"
+              aria-label="Mostrar ayuda del usuario"
+              aria-controls="ayuda-usuario-registro"
+              aria-expanded="false"
+              hidden
+            >
+              !
+            </button>
+          </div>
+
+          <p class="error-acceso" id="error-usuario-registro" aria-live="polite" hidden></p>
+
+          <p class="ayuda-acceso" id="ayuda-usuario-registro" hidden>
+            Usa entre 3 y 50 caracteres: letras sin tildes, números, punto, guion y guion bajo, con
+            al menos una letra. Con este usuario o con tu cédula podrás iniciar sesión.
           </p>
         </div>
 
@@ -555,47 +517,8 @@
           <p class="error-acceso" id="error-celular-registro" aria-live="polite" hidden></p>
 
           <p class="ayuda-acceso" id="ayuda-celular-registro" hidden>
-            Usa solo números. Puedes agregar un signo + al principio para el indicativo
+            Usa de 7 a 20 números. Puedes agregar un signo + al principio para el indicativo
             internacional. No uses espacios, guiones, paréntesis ni letras.
-          </p>
-        </div>
-
-        <div class="campo-formulario">
-          <label for="correo-registro">
-            Correo electrónico<span class="asterisco-obligatorio" aria-hidden="true">*</span>
-          </label>
-
-          <div class="entrada-validable">
-            <input
-              type="email"
-              id="correo-registro"
-              name="correo"
-              placeholder="ejemplo@correo.com"
-              autocomplete="email"
-              autocapitalize="none"
-              spellcheck="false"
-              aria-describedby="error-correo-registro ayuda-correo-registro"
-              required
-            />
-
-            <button
-              class="boton-ayuda-acceso"
-              type="button"
-              data-ayuda-campo="correo-registro"
-              aria-label="Mostrar ayuda del correo"
-              aria-controls="ayuda-correo-registro"
-              aria-expanded="false"
-              hidden
-            >
-              !
-            </button>
-          </div>
-
-          <p class="error-acceso" id="error-correo-registro" aria-live="polite" hidden></p>
-
-          <p class="ayuda-acceso" id="ayuda-correo-registro" hidden>
-            Escribe una dirección de correo válida, sin espacios, con el nombre de usuario, @ y el
-            dominio. Ejemplo: ejemplo@correo.com.
           </p>
         </div>
 
@@ -631,8 +554,8 @@
           <p class="error-acceso" id="error-contrasena-registro" aria-live="polite" hidden></p>
 
           <p class="ayuda-acceso" id="ayuda-contrasena-registro" hidden>
-            Usa entre 15 y 128 caracteres. Puedes incluir letras, números, espacios y signos, sin
-            combinaciones obligatorias. Evita contraseñas comunes o utilizadas en otras cuentas.
+            Usa entre 8 y 128 caracteres, con al menos una mayúscula, una minúscula y un número.
+            Evita contraseñas comunes o utilizadas en otras cuentas.
           </p>
         </div>
 
@@ -683,13 +606,41 @@
           indica un campo obligatorio.
         </p>
 
-        <p class="ayuda-acceso" id="mensaje-registro" role="status" hidden>
-          Los campos cumplen las reglas del formulario. La cuenta todavía no se ha creado: falta
-          conectar el servidor y la base de datos.
-        </p>
+        <p class="ayuda-acceso" id="mensaje-registro" role="status" hidden></p>
 
-        <button class="boton-principal" type="submit">Registrarse</button>
+        <button class="boton-principal" type="submit" id="btn-registrarse">Registrarse</button>
       </form>
+
+      <dialog
+        id="dialogo-codigo-registro"
+        class="dialogo-codigo"
+        aria-labelledby="titulo-codigo-registro"
+      >
+        <form id="formulario-codigo-registro" novalidate>
+          <h2 id="titulo-codigo-registro">Verifica tu correo</h2>
+          <p id="texto-codigo-registro"></p>
+
+          <div class="campo-formulario">
+            <label for="codigo-registro">Código de 6 números</label>
+            <input
+              type="text"
+              id="codigo-registro"
+              name="codigo"
+              inputmode="numeric"
+              maxlength="6"
+              autocomplete="one-time-code"
+              aria-describedby="error-codigo-registro"
+            />
+            <p class="error-acceso" id="error-codigo-registro" aria-live="polite" hidden></p>
+          </div>
+
+          <button class="boton-principal" type="submit">Verificar código</button>
+          <button class="boton-texto" type="button" id="btn-reenviar-codigo">
+            Reenviar código
+          </button>
+          <button class="boton-texto" type="button" id="btn-cancelar-codigo">Cancelar</button>
+        </form>
+      </dialog>
     </div>
 
     <!-- Pantalla de consulta -->

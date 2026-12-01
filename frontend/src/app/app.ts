@@ -1360,6 +1360,28 @@ export class App implements AfterViewInit {
     );
     const camposRevisados = new Set<HTMLElement>();
     const mensajeRegistro = document.getElementById('mensaje-registro') as HTMLElement;
+    const campoDocumentoRegistro = document.getElementById(
+      'documento-registro',
+    ) as HTMLInputElement;
+    const campoNombreCompletoRegistro = document.getElementById(
+      'nombre-completo-registro',
+    ) as HTMLInputElement;
+    const campoCorreoRegistro = document.getElementById('correo-registro') as HTMLInputElement;
+    const campoUsuarioRegistro = document.getElementById('usuario-registro') as HTMLInputElement;
+    const campoCelularRegistro = document.getElementById('celular-registro') as HTMLInputElement;
+    const botonVerificarCedula = document.getElementById(
+      'btn-verificar-cedula',
+    ) as HTMLButtonElement;
+    const botonRegistrarse = document.getElementById('btn-registrarse') as HTMLButtonElement;
+    const dialogoCodigo = document.getElementById('dialogo-codigo-registro') as HTMLDialogElement;
+    const formularioCodigo = document.getElementById(
+      'formulario-codigo-registro',
+    ) as HTMLFormElement;
+    const campoCodigo = document.getElementById('codigo-registro') as HTMLInputElement;
+    const textoCodigo = document.getElementById('texto-codigo-registro') as HTMLElement;
+    const botonReenviarCodigo = document.getElementById('btn-reenviar-codigo') as HTMLButtonElement;
+    const botonCancelarCodigo = document.getElementById('btn-cancelar-codigo') as HTMLButtonElement;
+    let paseRegistro: string | null = null;
 
     function mostrarErrorFormulario(campo: HTMLInputElement | HTMLSelectElement, mensaje: string) {
       const error = document.getElementById(`error-${campo.id}`);
@@ -1422,30 +1444,33 @@ export class App implements AfterViewInit {
           return /^[\p{L}\p{M}\p{N}._-]+$/u.test(valor) && /[\p{L}\p{N}]/u.test(valor)
             ? ''
             : 'El usuario tiene un formato incorrecto. Revisa la ayuda.';
-        case 'nombres-registro':
-        case 'apellidos-registro': {
-          const nombre = valor.normalize('NFC').trim();
-          return /^\p{L}+(?: +\p{L}+)*$/u.test(nombre)
+        case 'usuario-registro':
+          return /^[A-Za-z0-9._-]{3,50}$/.test(valor) &&
+            /[A-Za-z]/.test(valor) &&
+            !valor.toLowerCase().startsWith('pendiente-')
             ? ''
-            : 'Usa únicamente letras y espacios, sin números ni signos.';
-        }
+            : 'Usa de 3 a 50 caracteres: letras sin tildes, números, punto, guion o guion bajo, con al menos una letra.';
         case 'documento-registro':
           return /^[0-9]+$/.test(valor)
             ? ''
             : 'Escribe la cédula solo con números, sin puntos ni espacios.';
         case 'celular-registro':
-          return /^\+?[0-9]+$/.test(valor)
+          return /^\+?[0-9]{7,20}$/.test(valor)
             ? ''
-            : 'Usa números y, opcionalmente, un + al principio.';
+            : 'Usa de 7 a 20 números y, opcionalmente, un + al principio.';
         case 'correo-registro':
           return campo.validity.typeMismatch || /\s/u.test(valor)
             ? 'Escribe una dirección de correo con formato válido.'
             : '';
         case 'contrasena-registro': {
           const longitud = Array.from(valor).length;
-          return longitud >= 15 && longitud <= 128
+          return longitud >= 8 &&
+            longitud <= 128 &&
+            /[a-z]/.test(valor) &&
+            /[A-Z]/.test(valor) &&
+            /[0-9]/.test(valor)
             ? ''
-            : 'La contraseña debe tener entre 15 y 128 caracteres.';
+            : 'La contraseña debe tener entre 8 y 128 caracteres, con mayúscula, minúscula y número.';
         }
         case 'repita-contrasena-registro':
           return valor === contrasenaRegistro.value ? '' : 'Las contraseñas no coinciden.';
@@ -1648,45 +1673,179 @@ export class App implements AfterViewInit {
       );
     });
 
-    formularioRegistro.addEventListener('submit', (evento) => {
+    const camposPorVerificar = [
+      campoUsuarioRegistro,
+      campoCelularRegistro,
+      contrasenaRegistro,
+      repetirContrasenaRegistro,
+    ];
+
+    function prepararRegistroInicial() {
+      paseRegistro = null;
+      campoDocumentoRegistro.readOnly = false;
+      campoNombreCompletoRegistro.value = '';
+      campoCorreoRegistro.value = '';
+      camposPorVerificar.forEach((campo) => {
+        campo.value = '';
+        campo.disabled = true;
+      });
+      botonRegistrarse.disabled = true;
+      botonVerificarCedula.hidden = false;
+    }
+
+    function abrirDialogoCodigo(correoOculto: string) {
+      textoCodigo.textContent = `Enviamos un código de 6 números a ${correoOculto}. Vence en 5 minutos y solo sirve una vez.`;
+      campoCodigo.value = '';
+      mostrarErrorFormulario(campoCodigo, '');
+      if (!dialogoCodigo.open) dialogoCodigo.showModal();
+      campoCodigo.focus();
+    }
+
+    async function pedirCodigoRegistro() {
+      camposRevisados.add(campoDocumentoRegistro);
+      if (!validarCampoFormulario(campoDocumentoRegistro)) {
+        campoDocumentoRegistro.focus();
+        return;
+      }
+      botonVerificarCedula.disabled = true;
+      const resultado = await auth.solicitarCodigoRegistro(campoDocumentoRegistro.value.trim());
+      botonVerificarCedula.disabled = false;
+      if (!resultado.ok) {
+        mostrarErrorFormulario(campoDocumentoRegistro, resultado.mensaje);
+        campoDocumentoRegistro.focus();
+        return;
+      }
+      mostrarErrorFormulario(campoDocumentoRegistro, '');
+      abrirDialogoCodigo(resultado.correo ?? 'tu correo');
+    }
+
+    botonVerificarCedula.addEventListener('click', () => void pedirCodigoRegistro());
+
+    campoDocumentoRegistro.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'Enter' || campoDocumentoRegistro.readOnly) return;
+      evento.preventDefault();
+      void pedirCodigoRegistro();
+    });
+
+    campoCodigo.addEventListener('input', () => {
+      campoCodigo.value = campoCodigo.value.replace(/\D/g, '');
+      mostrarErrorFormulario(campoCodigo, '');
+    });
+
+    botonCancelarCodigo.addEventListener('click', () => dialogoCodigo.close());
+
+    botonReenviarCodigo.addEventListener('click', async () => {
+      botonReenviarCodigo.disabled = true;
+      const resultado = await auth.solicitarCodigoRegistro(campoDocumentoRegistro.value.trim());
+      botonReenviarCodigo.disabled = false;
+      if (!resultado.ok) {
+        mostrarErrorFormulario(campoCodigo, resultado.mensaje);
+        return;
+      }
+      abrirDialogoCodigo(resultado.correo ?? 'tu correo');
+    });
+
+    formularioCodigo.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      const codigo = campoCodigo.value.trim();
+      if (!/^[0-9]{6}$/.test(codigo)) {
+        mostrarErrorFormulario(campoCodigo, 'El código tiene 6 números.');
+        campoCodigo.focus();
+        return;
+      }
+
+      const resultado = await auth.verificarCodigoRegistro(
+        campoDocumentoRegistro.value.trim(),
+        codigo,
+      );
+
+      if (!resultado.ok || !resultado.token || !resultado.datos) {
+        const registroBloqueado =
+          resultado.estado === 423 ||
+          (resultado.estado === 400 && resultado.mensaje.startsWith('Solicitud'));
+        if (registroBloqueado) {
+          dialogoCodigo.close();
+          mostrarErrorFormulario(campoDocumentoRegistro, resultado.mensaje);
+          campoDocumentoRegistro.focus();
+          return;
+        }
+        mostrarErrorFormulario(campoCodigo, resultado.mensaje);
+        campoCodigo.focus();
+        return;
+      }
+
+      paseRegistro = resultado.token;
+      campoDocumentoRegistro.value = resultado.datos.documento;
+      campoDocumentoRegistro.readOnly = true;
+      mostrarErrorFormulario(campoDocumentoRegistro, '');
+      campoNombreCompletoRegistro.value = resultado.datos.nombreCompleto;
+      campoCorreoRegistro.value = resultado.datos.correo;
+      camposPorVerificar.forEach((campo) => (campo.disabled = false));
+      if (resultado.datos.celular) campoCelularRegistro.value = resultado.datos.celular;
+      botonRegistrarse.disabled = false;
+      botonVerificarCedula.hidden = true;
+      dialogoCodigo.close();
+      campoUsuarioRegistro.focus();
+    });
+
+    formularioRegistro.addEventListener('reset', prepararRegistroInicial);
+
+    formularioRegistro.addEventListener('submit', async (evento) => {
       evento.preventDefault();
       mensajeRegistro.hidden = true;
+
+      if (!paseRegistro) {
+        mostrarErrorFormulario(
+          campoDocumentoRegistro,
+          'Verifica tu cédula con el código enviado a tu correo.',
+        );
+        campoDocumentoRegistro.focus();
+        return;
+      }
+
       const primerCampoInvalido = validarFormulario(camposRegistro);
       if (primerCampoInvalido !== null) {
         (primerCampoInvalido as HTMLElement).focus();
         return;
       }
 
-      const valorDe = (id: string) =>
-        (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
-      const resultado = auth.registrar({
-        perfil: valorDe('perfil-registro'),
-        nombres: valorDe('nombres-registro').trim(),
-        apellidos: valorDe('apellidos-registro').trim(),
-        documento: valorDe('documento-registro'),
-        celular: valorDe('celular-registro'),
-        correo: valorDe('correo-registro').trim(),
-        contrasena: valorDe('contrasena-registro'),
+      botonRegistrarse.disabled = true;
+      const resultado = await auth.completarRegistro({
+        token: paseRegistro,
+        usuario: campoUsuarioRegistro.value.trim(),
+        celular: campoCelularRegistro.value.trim(),
+        contrasena: contrasenaRegistro.value,
       });
+      botonRegistrarse.disabled = false;
 
       if (!resultado.ok) {
-        const campoConProblema = document.getElementById(resultado.campo!) as HTMLInputElement;
-        mostrarErrorFormulario(campoConProblema, resultado.mensaje);
-        campoConProblema.focus();
+        const campoConProblema = resultado.campo
+          ? (document.getElementById(resultado.campo) as HTMLInputElement | null)
+          : null;
+        if (campoConProblema) {
+          mostrarErrorFormulario(campoConProblema, resultado.mensaje);
+          campoConProblema.focus();
+          return;
+        }
+        if (resultado.estado === 401 || resultado.estado === 409) {
+          formularioRegistro.reset();
+        }
+        mensajeRegistro.textContent = resultado.mensaje;
+        mensajeRegistro.hidden = false;
         return;
       }
 
       formularioRegistro.reset();
       camposRegistro.forEach((campo) => camposRevisados.delete(campo));
       mensajeRegistro.textContent =
-        'Cuenta creada correctamente. Ya puedes iniciar sesión con tu cédula.';
+        'Cuenta creada correctamente. Ya puedes iniciar sesión con tu usuario o con tu cédula.';
       mensajeRegistro.hidden = false;
     });
 
     formularioConsulta.addEventListener('submit', (evento) => {
       evento.preventDefault();
       alert(
-        'La consulta de órdenes aún no está disponible. Falta conectar el servidor y la base de datos para consultar el estado de tu equipo.',
+        'La consulta de órdenes aún no está disponible. Falta conectar esta función con el servidor para consultar el estado de tu equipo.',
       );
     });
 
@@ -1729,6 +1888,7 @@ export class App implements AfterViewInit {
     botonEjecutarBusquedaOrden.disabled = false;
     actualizarBotonLimpiarBusqueda();
     mostrarResultadosBusquedaOrden();
+    prepararRegistroInicial();
 
     cambiarPantallaAcceso(pantallaInicio, botonInicio);
   }

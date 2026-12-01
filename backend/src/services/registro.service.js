@@ -12,9 +12,10 @@ const MSG_BLOQUEO =
   "Registro bloqueado por seguridad. Comunícate con el administrador.";
 const fallosPorIp = new Map();
 
-function error(estado, mensaje) {
+function error(estado, mensaje, campo) {
   const e = new Error(mensaje);
   e.estado = estado;
+  e.campo = campo;
   return e;
 }
 
@@ -128,7 +129,6 @@ async function verificarCodigo(documento, codigo) {
   return {
     token,
     datos: {
-      usuario: u.usuario,
       documento: u.documento,
       nombreCompleto: `${u.nombres} ${u.apellidos}`,
       correo: u.correo,
@@ -137,7 +137,7 @@ async function verificarCodigo(documento, codigo) {
   };
 }
 
-async function completarRegistro({ token, celular, contrasena }) {
+async function completarRegistro({ token, usuario, celular, contrasena }) {
   let p;
   try {
     p = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
@@ -147,8 +147,21 @@ async function completarRegistro({ token, celular, contrasena }) {
   if (p.proposito !== "registro")
     throw error(401, "La verificación venció. Empieza de nuevo.");
 
+  const nombre = typeof usuario === "string" ? usuario.trim() : "";
+  if (
+    !/^[A-Za-z0-9._-]{3,50}$/.test(nombre) ||
+    !/[A-Za-z]/.test(nombre) ||
+    nombre.toLowerCase().startsWith("pendiente-")
+  )
+    throw error(
+      400,
+      "Usuario inválido: usa de 3 a 50 caracteres entre letras, números, punto, guion y guion bajo, con al menos una letra.",
+      "usuario-registro",
+    );
+
   const cel = typeof celular === "string" ? celular.trim() : "";
-  if (cel && !/^\d{7,20}$/.test(cel)) throw error(400, "Celular inválido.");
+  if (!/^\+?\d{7,20}$/.test(cel))
+    throw error(400, "Celular inválido.", "celular-registro");
 
   const clave = typeof contrasena === "string" ? contrasena : "";
   if (
@@ -161,10 +174,21 @@ async function completarRegistro({ token, celular, contrasena }) {
     throw error(
       400,
       "La contraseña debe tener 8 caracteres o más, con mayúscula, minúscula y número.",
+      "contrasena-registro",
     );
 
+  if (await repo.usuarioEnUso(nombre, p.id))
+    throw error(409, "Ese usuario ya está en uso.", "usuario-registro");
+
   const hash = await argon2.hash(clave);
-  const ok = await repo.activarCuenta(p.id, hash, cel || null);
+  let ok;
+  try {
+    ok = await repo.activarCuenta(p.id, nombre, hash, cel);
+  } catch (e) {
+    if (e.code === "ER_DUP_ENTRY")
+      throw error(409, "Ese usuario ya está en uso.", "usuario-registro");
+    throw e;
+  }
   if (!ok) throw error(409, "La cuenta ya fue creada o no está disponible.");
   return { mensaje: "Cuenta creada. Ya puedes iniciar sesión." };
 }

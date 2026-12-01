@@ -18,12 +18,12 @@ async function obtenerPorId(id) {
   return filas[0] || null;
 }
 
-async function buscarDuplicado({ usuario, documento, correo }, excluirId = 0) {
+async function buscarDuplicado({ documento, correo }, excluirId = 0) {
   const [filas] = await pool.query(
-    `SELECT usuario, documento, correo FROM usuario
-     WHERE (usuario = ? OR documento = ? OR correo = ?) AND idusuario <> ?
+    `SELECT documento, correo FROM usuario
+     WHERE (documento = ? OR correo = ?) AND idusuario <> ?
      LIMIT 1`,
-    [usuario, documento, correo, excluirId],
+    [documento, correo, excluirId],
   );
   return filas[0] || null;
 }
@@ -48,18 +48,9 @@ async function crear(d) {
 
 async function actualizar(id, d) {
   await pool.query(
-    `UPDATE usuario SET usuario = ?, documento = ?, nombres = ?, apellidos = ?,
+    `UPDATE usuario SET documento = ?, nombres = ?, apellidos = ?,
      celular = ?, correo = ?, rol = ? WHERE idusuario = ?`,
-    [
-      d.usuario,
-      d.documento,
-      d.nombres,
-      d.apellidos,
-      d.celular,
-      d.correo,
-      d.rol,
-      id,
-    ],
+    [d.documento, d.nombres, d.apellidos, d.celular, d.correo, d.rol, id],
   );
 }
 

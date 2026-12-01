@@ -2324,3 +2324,29 @@ main {
     min-height: 0;
   }
 }
+
+.dialogo-codigo {
+  max-width: 24rem;
+  width: calc(100% - 2rem);
+  padding: 1.25rem;
+}
+
+.dialogo-codigo input {
+  width: 100%;
+}
+
+.boton-texto {
+  background: none;
+  border: none;
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+  text-decoration: underline;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+#formulario-registro input[readonly] {
+  opacity: 0.75;
+  cursor: not-allowed;
+}

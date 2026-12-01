@@ -1,7 +1,8 @@
 const service = require("../services/registro.service");
 
 function manejar(res, next, e) {
-  if (e.estado) return res.status(e.estado).json({ mensaje: e.message });
+  if (e.estado)
+    return res.status(e.estado).json({ mensaje: e.message, campo: e.campo });
   next(e);
 }
 
