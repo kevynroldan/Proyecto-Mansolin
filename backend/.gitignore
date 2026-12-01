@@ -9,3 +9,6 @@ node_modules/
 # Registros
 *.log
 npm-debug.log*
+
+reports/
+coverage/
